@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" role="img" aria-label="AT">
+<title>AT</title>
+<defs><filter id="glow0" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="-78" y="-78" width="1356" height="776"><feGaussianBlur stdDeviation="23.40"/></filter><filter id="glow1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="-78" y="-78" width="1356" height="776"><feGaussianBlur stdDeviation="9.10"/></filter></defs>
+<rect width="1200" height="620" fill="#04060B"/>
+<g>
+<g fill="none" opacity="0.78" filter="url(#glow0)" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#4CE0FF" stroke-width="13.00" d="M528.12 360.17L486.24 240.70L444.35 360.17ZM552.88 431.10L419.60 431.10L398.18 493.45L298.69 493.45L435.30 134.55L537.17 134.55L673.78 493.45L574.30 493.45Z"/>
+<path stroke="#FF2E88" stroke-width="13.00" d="M824.67 213.56L824.67 493.45L731.38 493.45L731.38 213.56L654.74 213.56L654.74 134.55L901.31 134.55L901.31 213.56Z"/>
+</g>
+<g fill="none" opacity="0.55" filter="url(#glow1)" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#4CE0FF" stroke-width="13.00" d="M528.12 360.17L486.24 240.70L444.35 360.17ZM552.88 431.10L419.60 431.10L398.18 493.45L298.69 493.45L435.30 134.55L537.17 134.55L673.78 493.45L574.30 493.45Z"/>
+<path stroke="#FF2E88" stroke-width="13.00" d="M824.67 213.56L824.67 493.45L731.38 493.45L731.38 213.56L654.74 213.56L654.74 134.55L901.31 134.55L901.31 213.56Z"/>
+</g>
+<g fill="none" stroke-width="13.00" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#4CE0FF" d="M528.12 360.17L486.24 240.70L444.35 360.17ZM552.88 431.10L419.60 431.10L398.18 493.45L298.69 493.45L435.30 134.55L537.17 134.55L673.78 493.45L574.30 493.45Z"/>
+<path stroke="#FF2E88" d="M824.67 213.56L824.67 493.45L731.38 493.45L731.38 213.56L654.74 213.56L654.74 134.55L901.31 134.55L901.31 213.56Z"/>
+</g>
+<g fill="none" stroke-width="4.68" opacity="0.800" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#D8F8FF" d="M528.12 360.17L486.24 240.70L444.35 360.17ZM552.88 431.10L419.60 431.10L398.18 493.45L298.69 493.45L435.30 134.55L537.17 134.55L673.78 493.45L574.30 493.45Z"/>
+<path stroke="#FFD1E5" d="M824.67 213.56L824.67 493.45L731.38 493.45L731.38 213.56L654.74 213.56L654.74 134.55L901.31 134.55L901.31 213.56Z"/>
+</g>
+</g>
+</svg>

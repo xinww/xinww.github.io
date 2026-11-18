@@ -1,297 +1,297 @@
-/* www.xinmx.com 落地页交互 —— 所有内容来自 data.js */
+/* www.xinmx.com AT歌词识别工作台交互 —— 所有内容来自 data.js */
 (function () {
   'use strict';
 
   var SITE = window.SITE || {};
+  var text = SITE.text || {};
   var $ = function (sel) { return document.querySelector(sel); };
-  var $$ = function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); };
-  var esc = function (s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
-  };
 
-  /* ---------- 轻量提示 ---------- */
-  var toastTimer;
+  function el(tag, cls, html) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  /* ---------- 文案注入 data-text ---------- */
+  function injectText() {
+    document.querySelectorAll('[data-text]').forEach(function (node) {
+      var v = text[node.getAttribute('data-text')];
+      if (v != null) node.textContent = v;
+    });
+    if (text.documentTitle) document.title = text.documentTitle;
+    var y = $('#year');
+    if (y) y.textContent = String(new Date().getFullYear());
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer = null;
   function toast(msg) {
-    var el = $('#toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
+    var box = $('#toast');
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+    toastTimer = setTimeout(function () { box.classList.remove('show'); }, 3200);
   }
 
-  /* ---------- 全站文案 / 导航 / 页脚 ---------- */
-  function applyText() {
-    var text = SITE.text || {};
-    $$('[data-text]').forEach(function (el) {
-      var key = el.getAttribute('data-text');
-      if (Object.prototype.hasOwnProperty.call(text, key)) el.textContent = text[key];
-    });
-    var brand = text.brandName || 'XINMX.COM';
-    document.title = text.documentTitle || (brand + ' · ' + (text.brandSub || '官方下载与视频教程'));
-    var y = $('#year'); if (y) y.textContent = new Date().getFullYear();
-  }
-
-  function renderNav() {
-    var nav = $('#site-nav');
-    if (!nav || !SITE.nav) return;
-    nav.innerHTML = SITE.nav.map(function (item) {
-      return '<a href="' + esc(item.href) + '">' + esc(item.label) + '</a>';
-    }).join('');
-  }
-
-  /* ---------- 特性条 ---------- */
-  function renderFeatures() {
-    var box = $('#features');
-    if (!box || !SITE.features) return;
-    box.innerHTML = SITE.features.map(function (f) {
-      return '<p><span class="f-icon" aria-hidden="true">' + esc(f.icon) + '</span>' + esc(f.label) + '</p>';
-    }).join('');
-  }
-
-  /* ---------- 平台识别 ---------- */
-  function detectPlatform() {
-    var ua = navigator.userAgent || '';
-    var platform = navigator.platform || '';
-    if (/Windows/i.test(ua)) return 'windows';
-    if (/Linux/i.test(ua) && !/Android/i.test(ua)) return 'linux';
-    if (/Mac|iPhone|iPad/i.test(ua) || /Mac/i.test(platform)) return 'mac';
-    return 'other';
-  }
-
-  /* ---------- 下载面板 ---------- */
-  function renderDownloads() {
-    var box = $('#download-list');
-    if (!box || !SITE.downloads) return;
-    var platform = detectPlatform();
-    var recommendedSet = false;
-    box.innerHTML = SITE.downloads.map(function (d) {
-      var isRecommended = !recommendedSet && (
-        (platform === 'mac' && d.platform === 'mac') ||
-        (platform === 'other' && d.primary)
-      );
-      if (isRecommended) recommendedSet = true;
-      var tag = isRecommended && d.recommendLabel
-        ? '<span class="tag">' + esc(d.recommendLabel) + '</span>' : '';
-      return '<a class="download-button' + (d.primary ? '' : ' secondary') + '" href="' + esc(d.href) + '"' +
-        (d.href === '#download' ? ' data-placeholder="1"' : '') + '>' +
-        '<span class="btn-label">' + esc(d.label) + tag + '</span><span aria-hidden="true">↓</span></a>' +
-        '<p class="compat">' + esc(d.detail) + '</p>';
-    }).join('');
-  }
-
-  function renderOtherPlatforms() {
-    var box = $('#other-platforms');
-    if (!box || !SITE.otherPlatforms) return;
-    var platform = detectPlatform();
-    box.innerHTML = SITE.otherPlatforms.map(function (p, i) {
-      var mine = (platform === 'windows' && i === 0) || (platform === 'linux' && i === 1);
-      return '<details class="other-platform"' + (mine ? ' open' : '') + '>' +
-        '<summary>' + esc(p.title) + (mine ? ' · 你的平台' : '') + '</summary>' +
-        '<a href="' + esc(p.href) + '"' + (p.href === '#download' ? ' data-placeholder="1"' : '') + '>' + esc(p.linkLabel) + '</a>' +
-        '<p>' + esc(p.note) + '<a href="' + esc(p.integrityAnchor) + '">文件校验</a></p>' +
-        '</details>';
-    }).join('');
-  }
-
-  /* ---------- 教程：切换 / 播放 / 章节导览 ---------- */
-  var activeTutorial = 0;
-
-  function renderTutorialTabs() {
-    var box = $('#tutorial-tabs');
-    if (!box || !SITE.tutorials) return;
-    box.innerHTML = SITE.tutorials.map(function (t, i) {
-      return '<button type="button" data-tutorial="' + i + '" aria-pressed="' + (i === activeTutorial) + '">' + esc(t.label) + '</button>';
-    }).join('');
-    box.addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-tutorial]');
-      if (!btn) return;
-      activeTutorial = Number(btn.dataset.tutorial);
-      $$('#tutorial-tabs button').forEach(function (b) {
-        b.setAttribute('aria-pressed', String(b === btn));
+  /* ---------- 顶栏快捷入口 ---------- */
+  function renderTopActions() {
+    var box = $('#top-actions');
+    if (!box) return;
+    (SITE.topActions || []).forEach(function (a) {
+      var b = el('button', 't-' + (a.kind || 'ghost'), a.label);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (a.label.indexOf('下载') === 0 && SITE.downloadUrl) {
+          window.open(SITE.downloadUrl, '_blank', 'noopener');
+        } else {
+          toast(a.tip || a.label);
+        }
       });
-      closePlayer();
-      syncTutorial();
+      box.appendChild(b);
     });
   }
 
-  function syncTutorial() {
-    var t = (SITE.tutorials || [])[activeTutorial];
-    if (!t) return;
-    var poster = $('#tutorial-poster');
-    if (poster) { poster.src = t.poster; poster.alt = t.label + ' 教程封面'; }
-    $('#tutorial-caption').textContent = t.caption;
-    $('#tutorial-watch').href = t.poster;
-    var note = $('#tutorial-note');
-    if (note) note.innerHTML = '<a href="' + esc(t.poster) + '" target="_blank" rel="noopener">' +
-      esc(t.label) + ' · ' + esc(t.duration) + ' · 固定观看入口 ↗</a>';
-    var playBtn = $('#tutorial-play');
-    if (playBtn) playBtn.innerHTML = '<span aria-hidden="true">▶</span> 播放完整教程';
-  }
-
-  function closePlayer() {
-    var player = $('#tutorial-player');
-    if (!player) return;
-    player.hidden = true;
-    player.innerHTML = '';
-    $('#tutorial-start').hidden = false;
-  }
-
-  function openPlayer() {
-    var t = (SITE.tutorials || [])[activeTutorial];
-    var player = $('#tutorial-player');
-    if (!t || !player) return;
-    var head = '<div class="player-head"><strong>' + esc(t.label) + ' · ' + esc(t.duration) +
-      '</strong><button type="button" id="player-close">收起 ✕</button></div>';
-    var body;
-    if (t.src) {
-      body = '<video controls playsinline autoplay poster="' + esc(t.poster) + '">' +
-        '<source src="' + esc(t.src) + '" type="video/mp4">你的浏览器不支持视频播放。</video>' + head;
-    } else {
-      body = head + '<ul class="chapters">' + (t.chapters || []).map(function (c) {
-        return '<li><span class="time">' + esc(c.time) + '</span><span class="chapter-title">' + esc(c.title) + '</span></li>';
-      }).join('') + '</ul><p class="player-note">本站暂未附带视频文件：在 data.js 的 tutorials[].src 填入 mp4 地址，这里就会直接播放。</p>';
-    }
-    player.innerHTML = body;
-    player.hidden = false;
-    $('#tutorial-start').hidden = true;
-    var close = $('#player-close');
-    if (close) close.addEventListener('click', closePlayer);
-    player.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-
-  /* ---------- 界面截图画廊 ---------- */
-  function renderGallery() {
-    var box = $('#gallery-controls');
-    if (!box || !SITE.shots) return;
-    box.innerHTML = SITE.shots.map(function (s, i) {
-      return '<button type="button" data-shot="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(s.label) + '</button>';
-    }).join('');
-    box.addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-shot]');
-      if (!btn) return;
-      var shot = SITE.shots[Number(btn.dataset.shot)];
-      if (!shot) return;
-      $$('#gallery-controls button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
-      var img = $('#gallery-image');
-      img.src = shot.image;
-      img.alt = (SITE.text.brandSub || 'AT歌词识别') + ' ' + shot.label + ' 界面';
-      $('#gallery-link').href = shot.image;
-      $('#gallery-caption').textContent = shot.caption;
-    });
-    var first = SITE.shots[0];
-    if (first) {
-      $('#gallery-image').src = first.image;
-      $('#gallery-link').href = first.image;
-      $('#gallery-caption').textContent = first.caption;
-    }
-  }
-
-  /* ---------- FAQ ---------- */
-  function checksumRow(c) {
-    return '<div class="checksum-row"><span class="cs-label">' + esc(c.label) + '</span>' +
-      '<code>' + esc(c.value) + '</code>' +
-      '<button type="button" class="copy-btn" data-copy="' + esc(c.value) + '">复制</button></div>';
-  }
-
-  function renderFAQ() {
-    var box = $('#faq-list');
-    if (!box || !SITE.faqs) return;
-    box.innerHTML = SITE.faqs.map(function (f) {
-      var html = '<details' + (f.id ? ' id="' + esc(f.id) + '"' : '') + '><summary>' + esc(f.title) + '</summary>';
-      (f.paragraphs || []).forEach(function (p) { html += '<p>' + esc(p) + '</p>'; });
-      (f.checksums || []).forEach(function (c) { html += checksumRow(c); });
-      (f.paragraphsAfter || []).forEach(function (p) { html += '<p>' + esc(p) + '</p>'; });
-      return html + '</details>';
-    }).join('');
-  }
-
-  function bindFAQTools() {
-    var all = $$('#faq-list details');
-    var ex = $('#faq-expand'), co = $('#faq-collapse');
-    if (ex) ex.addEventListener('click', function () { all.forEach(function (d) { d.open = true; }); });
-    if (co) co.addEventListener('click', function () { all.forEach(function (d) { d.open = false; }); });
-  }
-
-  /* ---------- 复制校验值 ---------- */
-  function copyText(value) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(value);
-    }
-    return new Promise(function (resolve, reject) {
-      var ta = document.createElement('textarea');
-      ta.value = value;
-      ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy') ? resolve() : reject(); }
-      catch (err) { reject(err); }
-      finally { document.body.removeChild(ta); }
-    });
-  }
-
-  /* ---------- 导航高亮 ---------- */
-  function bindScrollSpy() {
-    var links = $$('#site-nav a[href^="#"]');
-    if (!links.length) return;
-    var ids = links.map(function (a) { return a.getAttribute('href').slice(1); });
-    function update() {
-      var pos = window.scrollY + 140;
-      var current = ids[0];
-      ids.forEach(function (id) {
-        var el = document.getElementById(id);
-        if (el && el.offsetTop <= pos) current = id;
+  /* ---------- 引擎选择 ---------- */
+  function renderEngines() {
+    var row = $('#engine-row');
+    if (!row) return;
+    (SITE.engines || []).forEach(function (e) {
+      var b = el('button', 'engine' + (e.active ? ' on' : '') + (e.tone === 'magenta' ? ' tone-magenta' : ''), e.name);
+      b.type = 'button';
+      b.title = e.tip || e.name;
+      b.setAttribute('aria-pressed', e.active ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(row.children, function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+        b.classList.add('on');
+        b.setAttribute('aria-pressed', 'true');
+        var status = $('#status-text');
+        if (status) status.textContent = '引擎已切换 · ' + e.name + ' · ' + (e.tip || '本机就绪');
+        toast('已切换引擎：' + e.name);
       });
-      links.forEach(function (a) {
-        a.classList.toggle('active', a.getAttribute('href') === '#' + current);
-      });
-    }
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    update();
+      row.appendChild(b);
+    });
   }
 
-  /* ---------- 全局事件 ---------- */
-  function bindGlobal() {
-    var play = $('#tutorial-play');
-    if (play) play.addEventListener('click', openPlayer);
-
-    document.addEventListener('click', function (e) {
-      var copy = e.target.closest('[data-copy]');
-      if (copy) {
-        copyText(copy.getAttribute('data-copy')).then(function () {
-          toast('校验值已复制');
-          copy.textContent = '已复制';
-          setTimeout(function () { copy.textContent = '复制'; }, 1600);
-        }).catch(function () { toast('复制失败，请手动选择文本'); });
-        return;
-      }
-      var dl = e.target.closest('a[data-placeholder]');
-      if (dl) {
-        e.preventDefault();
-        toast('安装包地址尚未配置：在 data.js 的 downloads[].href 填入真实地址即可下载');
-      }
+  /* ---------- 队列筛选 ---------- */
+  function renderQueueTabs() {
+    var box = $('#queue-tabs');
+    if (!box) return;
+    (SITE.queueTabs || []).forEach(function (t, i) {
+      var b = el('button', '', t.label);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-selected', 'false'); });
+        b.setAttribute('aria-selected', 'true');
+        var count = $('#queue-count');
+        if (count) count.textContent = (files.length ? files.length + ' 个文件 · ' : '') + t.label;
+      });
+      box.appendChild(b);
     });
+  }
+
+  /* ---------- 队列操作 ---------- */
+  function renderQueueActions() {
+    var box = $('#queue-actions');
+    if (!box) return;
+    (SITE.queueActions || []).forEach(function (a) {
+      var b = el('button', 'btn btn-' + (a.kind || 'ghost'), a.label);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (a.id === 'add') { openFilePicker(); return; }
+        if (a.id === 'clear' && files.length) {
+          files = []; renderFiles(); toast('队列已清空'); return;
+        }
+        toast(a.tip || a.label);
+      });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---------- 文件列表（拖入 / 点击添加） ---------- */
+  var files = [];
+  function renderFiles() {
+    var list = $('#file-list');
+    var inner = $('.drop-inner');
+    if (!list) return;
+    if (!files.length) {
+      list.hidden = true;
+      if (inner) inner.hidden = false;
+      var c = $('#queue-count');
+      if (c) c.textContent = text.queueCount || '空队列';
+      return;
+    }
+    if (inner) inner.hidden = true;
+    list.hidden = false;
+    list.innerHTML = '';
+    files.forEach(function (name) {
+      var li = el('li', '', '<span class="fn"></span><span>待识别</span>');
+      li.querySelector('.fn').textContent = name;
+      list.appendChild(li);
+    });
+    var c = $('#queue-count');
+    if (c) c.textContent = files.length + ' 个文件 · 待识别';
+  }
+  function addFiles(names) {
+    names.forEach(function (n) { if (files.indexOf(n) < 0) files.push(n); });
+    renderFiles();
+    toast('已加入 ' + names.length + ' 个文件（演示）');
+  }
+  function openFilePicker() {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = 'audio/*';
+    input.addEventListener('change', function () {
+      var names = [];
+      Array.prototype.forEach.call(input.files || [], function (f) { names.push(f.name); });
+      if (names.length) addFiles(names);
+    });
+    input.click();
+  }
+  function initDropzone() {
+    var dz = $('#dropzone');
+    if (!dz) return;
+    dz.addEventListener('click', function (e) {
+      if (e.target.closest('.file-list')) return;
+      openFilePicker();
+    });
+    dz.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFilePicker(); }
+    });
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('dragover'); });
+    });
+    dz.addEventListener('drop', function (e) {
+      var names = [];
+      Array.prototype.forEach.call(e.dataTransfer.files || [], function (f) { names.push(f.name); });
+      if (names.length) addFiles(names);
+      else toast(text.dropHint || '拖入音频或文件夹');
+    });
+  }
+
+  /* ---------- 播放控制（演示计时器） ---------- */
+  var DUR = 215000;   // 演示时长 3分35秒（毫秒）
+  var pos = 0, rate = 1, playing = false, tick = null;
+  function fmt(ms) {
+    ms = Math.max(0, Math.min(DUR, ms));
+    var m = Math.floor(ms / 60000);
+    var s = Math.floor(ms % 60000 / 1000);
+    var c = Math.floor(ms % 1000 / 10);
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0');
+  }
+  function drawTime() {
+    var t = $('#timecode');
+    if (t) t.textContent = fmt(pos) + ' / ' + fmt(DUR);
+  }
+  function setPlaying(on) {
+    playing = on;
+    var btn = $('#play-btn');
+    if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var label = $('#play-label');
+    if (label) label.textContent = on ? '暂停' : '播放';
+    clearInterval(tick);
+    if (on) {
+      tick = setInterval(function () {
+        pos += 100 * rate;
+        if (pos >= DUR) { pos = DUR; setPlaying(false); }
+        drawTime();
+      }, 100);
+    }
+  }
+  function initTransport() {
+    drawTime();
+    var pb = $('#play-btn');
+    if (pb) pb.addEventListener('click', function () { setPlaying(!playing); });
+    var back = $('#nudge-back');
+    if (back) back.addEventListener('click', function () { pos = Math.max(0, pos - 100); drawTime(); });
+    var fwd = $('#nudge-fwd');
+    if (fwd) fwd.addEventListener('click', function () { pos = Math.min(DUR, pos + 100); drawTime(); });
+    var rates = [1, 1.25, 1.5, 2, 0.75, 0.5], ri = 0;
+    var rb = $('#rate-btn');
+    if (rb) rb.addEventListener('click', function () {
+      ri = (ri + 1) % rates.length;
+      rate = rates[ri];
+      rb.textContent = rate.toFixed(2).replace(/0$/, '').replace(/\.$/, '') + 'x';
+    });
+    var wave = $('#wave-area');
+    if (wave) wave.addEventListener('click', function (e) {
+      var r = wave.getBoundingClientRect();
+      pos = Math.round((e.clientX - r.left) / r.width * DUR);
+      drawTime();
+    });
+  }
+
+  /* ---------- 时间轴（空状态 + 示例行） ---------- */
+  function renderTimeline() {
+    var body = $('#tl-body');
+    var count = $('#line-count');
+    if (!body) return;
+    var demo = (SITE.text && SITE.text.tlDemoRows) || [];
+    if (!demo.length) return;
+    body.innerHTML = '';
+    demo.forEach(function (row) {
+      var r = el('div', 'tl-row');
+      r.setAttribute('role', 'row');
+      r.innerHTML = '<span role="cell"></span><span role="cell"></span>';
+      r.children[0].textContent = row[0];
+      r.children[1].textContent = row[1];
+      body.appendChild(r);
+    });
+    if (count) count.textContent = String(demo.length);
+  }
+
+  /* ---------- 底部操作 ---------- */
+  function renderFooterActions() {
+    var box = $('#footer-actions');
+    if (!box) return;
+    (SITE.footerActions || []).forEach(function (a) {
+      var b = el('button', 'btn btn-' + (a.kind || 'ghost'), a.label);
+      b.type = 'button';
+      b.addEventListener('click', function () { toast(a.tip || a.label); });
+      box.appendChild(b);
+    });
+    var v = $('#view-lrc');
+    if (v) v.addEventListener('click', function () {
+      toast('演示站点：识别完成后可在 App 内查看 / 导出 LRC');
+    });
+  }
+
+  /* ---------- 声纹装饰条 ---------- */
+  function renderWaveBars() {
+    var box = $('.wave-bars');
+    if (!box) return;
+    var html = '';
+    for (var i = 0; i < 90; i++) {
+      var h = 6 + Math.round(Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.17)) * 46);
+      html += '<i style="--h:' + h + 'px"></i>';
+    }
+    box.innerHTML = html;
   }
 
   /* ---------- 启动 ---------- */
   function init() {
-    applyText();
-    renderNav();
-    renderFeatures();
-    renderDownloads();
-    renderOtherPlatforms();
-    renderTutorialTabs();
-    syncTutorial();
-    renderGallery();
-    renderFAQ();
-    bindFAQTools();
-    bindScrollSpy();
-    bindGlobal();
+    injectText();
+    renderTopActions();
+    renderEngines();
+    renderQueueTabs();
+    renderQueueActions();
+    initDropzone();
+    renderWaveBars();
+    initTransport();
+    renderTimeline();
+    renderFooterActions();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
