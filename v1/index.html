@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XINMX PV · 机器码验证</title>
+<style>
+  :root { --bg:#090d15; --card:#161d2b; --border:#27324a; --cyan:#22d3ee; --magenta:#f472b6; --text:#ebf1f9; --dim:#8796af; --green:#34d399; --red:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .card { width:100%; max-width:560px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:28px; }
+  h1 { margin:0 0 4px; font-size:18px; }
+  .sub { color:var(--dim); font-size:12px; margin-bottom:20px; }
+  label { display:block; font-size:12px; color:var(--dim); margin:14px 0 6px; }
+  input { width:100%; padding:12px 14px; background:#0d1320; border:1px solid var(--border); border-radius:8px; color:var(--cyan); font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:1px; outline:none; }
+  input:focus { border-color:var(--cyan); }
+  .statuses { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+  .status { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; cursor:pointer; font-size:13px; color:var(--dim); }
+  .status.sel { border-color:var(--cyan); color:var(--text); background:rgba(34,211,238,.08); }
+  .dot { width:9px; height:9px; border-radius:50%; }
+  button { margin-top:20px; width:100%; padding:12px; border:0; border-radius:8px; background:var(--cyan); color:#09131a; font-weight:700; font-size:14px; cursor:pointer; }
+  button:hover { filter:brightness(1.08); }
+  .out { margin-top:16px; padding:12px; background:#0d1320; border:1px solid var(--border); border-radius:8px; font:12px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--green); word-break:break-all; display:none; }
+  .tip { margin-top:16px; font-size:11px; color:var(--dim); line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>XINMX PV · 机器码验证</h1>
+  <div class="sub">静态验证页：填入用户提供的机器码，选择状态，生成 licenses.json 条目后上传到本目录。</div>
+
+  <label>机器码（用户从设置窗口复制）</label>
+  <input id="code" placeholder="XINMX-XXXX-XXXX-XXXX" spellcheck="false">
+
+  <label>激活状态</label>
+  <div class="statuses" id="statuses">
+    <div class="status" data-v="1"><span class="dot" style="background:var(--cyan)"></span>1 · 激活 7 天</div>
+    <div class="status" data-v="2"><span class="dot" style="background:var(--green)"></span>2 · 激活 30 天</div>
+    <div class="status" data-v="3"><span class="dot" style="background:var(--magenta)"></span>3 · 永久激活</div>
+    <div class="status sel" data-v="4"><span class="dot" style="background:var(--red)"></span>4 · 禁止使用</div>
+  </div>
+
+  <button onclick="gen()">生成 licenses.json 条目</button>
+  <div class="out" id="out"></div>
+
+  <div class="tip">
+    使用方法：把生成的 <b>"机器码": 状态</b> 条目加入本目录的 <b>licenses.json</b>（codes 对象内），
+    保存上传即可。客户端每 30 天自动拉取一次该文件，按机器码查状态；网络不通时沿用本地缓存，不会误锁。
+  </div>
+</div>
+<script>
+let status = 4;
+document.querySelectorAll('.status').forEach(el => {
+  el.onclick = () => {
+    document.querySelectorAll('.status').forEach(x => x.classList.remove('sel'));
+    el.classList.add('sel');
+    status = parseInt(el.dataset.v, 10);
+  };
+});
+function gen() {
+  const code = document.getElementById('code').value.trim().toUpperCase();
+  if (!/^XINMX-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(code)) {
+    alert('机器码格式不正确，应为 XINMX-XXXX-XXXX-XXXX（十六进制）');
+    return;
+  }
+  const out = document.getElementById('out');
+  out.style.display = 'block';
+  out.textContent = '"' + code + '": ' + status;
+}
+</script>
+</body>
+</html>
