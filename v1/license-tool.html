@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>atwo.cc · 授权发码工具</title>
+<style>
+  :root{
+    --bg:#090d15; --panel:#111722; --card:#161d2b; --card-hi:#1f293b; --border:#273246;
+    --text:#ebf1f9; --dim:#8796af; --faint:#5a6982;
+    --cyan:#22d3ee; --magenta:#f472b6; --green:#34d399; --amber:#fbbf24; --red:#f87171;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 15% -10%, #0c3644 0%, transparent 60%),
+      radial-gradient(900px 500px at 95% 0%, #3b0c24 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    padding:28px 22px 60px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .logo{width:34px;height:34px;border-radius:9px;background:#0b101a;border:1px solid rgba(34,211,238,.35);
+        display:grid;place-items:center;font-weight:800;letter-spacing:.5px}
+  .logo .a{color:var(--cyan)} .logo .t{color:var(--magenta)}
+  h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--faint);font-size:11.5px;margin:2px 0 18px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:14px}
+  .card h2{font-size:11.5px;margin:0 0 8px;color:var(--cyan);font-weight:700;letter-spacing:.4px}
+  .card h2 .hint{color:var(--faint);font-weight:400;letter-spacing:0;margin-left:6px}
+  textarea{
+    width:100%;min-height:112px;resize:vertical;background:#0b101a;color:var(--text);
+    border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.6;
+  }
+  textarea:focus{outline:none;border-color:var(--cyan)}
+  textarea::placeholder{color:#48566d}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row.between{justify-content:space-between}
+  button{
+    background:var(--card-hi);color:var(--text);border:1px solid var(--border);border-radius:7px;
+    padding:6px 12px;font-size:12px;cursor:pointer;transition:.15s;font-weight:600;
+  }
+  button:hover{border-color:var(--cyan);color:#fff}
+  button.primary{background:var(--cyan);border-color:var(--cyan);color:#04121a}
+  button.primary:hover{background:#5fe6ff;border-color:#5fe6ff}
+  button.ghost{background:transparent;color:var(--dim);font-weight:400}
+  button.ghost:hover{color:var(--text)}
+  button:disabled{opacity:.35;cursor:not-allowed;filter:saturate(.35)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+  .stat{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:11.5px;color:var(--dim)}
+  .stat b{color:var(--text);font-size:13px;margin-left:5px}
+  .stat.new b{color:var(--cyan)} .stat.perm b{color:var(--green)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;color:var(--faint);font-weight:600;font-size:10.5px;letter-spacing:.3px;
+     padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:6px 8px;border-bottom:1px solid rgba(39,50,70,.55);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.4px}
+  .code.new{color:var(--cyan);font-weight:600}
+  .code.changed{color:var(--amber);font-weight:600}
+  .code.same{color:var(--dim)}
+  .code.legacy{color:var(--red);text-decoration:line-through}
+  .badge{display:inline-block;font-size:10px;padding:1px 7px;border-radius:20px;border:1px solid;white-space:nowrap}
+  .badge.new{color:var(--cyan);border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.10)}
+  .badge.changed{color:var(--amber);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.10)}
+  .badge.same{color:var(--faint);border-color:rgba(90,105,130,.5);background:rgba(90,105,130,.10)}
+  .badge.legacy{color:var(--red);border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.10)}
+  select,input.note{
+    background:#0b101a;color:var(--text);border:1px solid var(--border);border-radius:6px;
+    padding:3px 6px;font-size:11.5px;
+  }
+  select:focus,input.note:focus{outline:none;border-color:var(--cyan)}
+  input.note{width:118px;font-size:11.5px}
+  input.note::placeholder{color:#48566d}
+  .del{background:none;border:none;color:var(--faint);cursor:pointer;font-size:14px;padding:0 4px;line-height:1}
+  .del:hover{color:var(--red)}
+  pre{
+    margin:0;background:#0b101a;border:1px solid var(--border);border-radius:8px;padding:11px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.65;
+    max-height:300px;overflow:auto;color:#c8d6e8;white-space:pre;
+  }
+  .k{color:var(--cyan)} .n{color:var(--amber)}
+  .empty{color:var(--faint);text-align:center;padding:26px 0;font-size:12px}
+  .warn{color:var(--amber);font-size:11.5px;margin-top:8px;display:none}
+  .warn.show{display:block}
+  footer{margin-top:18px;color:var(--faint);font-size:11px;line-height:1.7}
+  code.inline{background:#0b101a;border:1px solid var(--border);border-radius:4px;padding:1px 5px;
+              font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#c8d6e8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="a">A</span><span class="t">T</span></div>
+    <div>
+      <h1>授权发码工具</h1>
+      <div class="sub">把客户报来的机器码批量整理成 <code class="inline">licenses.json</code>，粘贴即解析，本页不联网、不上传</div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>① 粘贴客户发来的内容<span class="hint">整段聊天记录也行，自动挑出机器码</span></h2>
+      <textarea id="inbox" placeholder="例：
+机器码：ATWO-9C8A-9AD7-A8D5 谢谢
+还有一个是 atwo b5cb b77e cfe5"></textarea>
+      <div class="row between" style="margin-top:8px">
+        <div class="row">
+          <button class="ghost" id="demo">填入示例</button>
+          <button class="ghost" id="clearIn">清空</button>
+        </div>
+        <span id="scanTip" style="color:var(--faint);font-size:11px"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>② 导入现有授权表<span class="hint">可选，用来保留老客户并标出改动</span></h2>
+      <textarea id="existing" placeholder='把线上 licenses.json 整段粘进来，例如：
+{"codes": {"ATWO-AAAA-BBBB-CCCC": 3}}'></textarea>
+      <div class="row between" style="margin-top:8px">
+        <button class="ghost" id="clearEx">清空</button>
+        <span id="exTip" style="color:var(--faint);font-size:11px"></span>
+      </div>
+      <div class="warn" id="warn"></div>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <div class="row between" style="margin-bottom:10px">
+      <h2 style="margin:0">③ 逐台确认状态<span class="hint">1=7天　2=30天　3=永久　4=禁止</span></h2>
+      <div class="row">
+        <span style="color:var(--faint);font-size:11px">批量设为</span>
+        <select id="bulk">
+          <option value="">—</option>
+          <option value="1">7 天</option>
+          <option value="2">30 天</option>
+          <option value="3">永久</option>
+          <option value="4">禁止</option>
+        </select>
+      </div>
+    </div>
+    <div id="tableHost"><div class="empty">把机器码粘到上面，这里会出现列表</div></div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="row between" style="margin-bottom:10px">
+      <h2 style="margin:0">④ 导出<span class="hint" id="exportHint"></span></h2>
+      <div class="row">
+        <label style="color:var(--faint);font-size:11px;display:flex;gap:5px;align-items:center">
+          <input type="checkbox" id="onlyChanged"> 只导出本次改动
+        </label>
+        <button id="copy">复制 JSON</button>
+        <button class="primary" id="download">下载 licenses.json</button>
+      </div>
+    </div>
+    <pre id="out"></pre>
+  </div>
+
+  <footer>
+    部署：把导出的文件放到 <code class="inline">atwo.cc/v1/licenses.json</code>，客户端每 30 天校验一次；
+    未激活的机器 10 分钟复查一次，加码后不必让客户重装。<br>
+    机器码来自 macOS 硬件 UUID，一台机器一个码；客户换机后会变，需要重新发码。
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STATE_LABEL = {1:'7 天', 2:'30 天', 3:'永久', 4:'禁止'};
+
+  /* ── 解析：从任意文本里挑出机器码 ──
+     ATWO 后紧跟的十六进制字符（允许各种分隔符、全角、大小写混排），凑够 12 位即成码。 */
+  function scanCodes(text) {
+    const up = String(text).toUpperCase();
+    const out = [];
+    const seen = new Set();
+    let i = 0;
+    while (i < up.length) {
+      const at = up.indexOf('ATWO', i);
+      if (at < 0) break;
+      let hex = '';
+      let j = at + 4;
+      while (j < up.length && hex.length < 12) {
+        const ch = up[j];
+        if (/[0-9A-F]/.test(ch)) { hex += ch; j++; continue; }
+        // 分隔符：半角/全角横线、空白、冒号、点号
+        if (/[\s\u00a0\-－—–−:：.·_]/.test(ch)) { j++; continue; }
+        break;
+      }
+      if (hex.length === 12) {
+        const code = 'ATWO-' + hex.slice(0, 4) + '-' + hex.slice(4, 8) + '-' + hex.slice(8, 12);
+        if (!seen.has(code)) { seen.add(code); out.push(code); }
+      }
+      i = at + 4;
+    }
+    return out;
+  }
+
+  /* ── 导入现有表：兼容 {"codes":{...}} 与扁平 {...} ── */
+  function parseExisting(text) {
+    const t = String(text).trim();
+    if (!t) return { map: new Map(), error: null };
+    let obj;
+    try { obj = JSON.parse(t); }
+    catch (e) { return { map: new Map(), error: '这段不是合法 JSON，已忽略（不影响本次生成）' }; }
+    const src = (obj && typeof obj === 'object' && obj.codes && typeof obj.codes === 'object') ? obj.codes : obj;
+    const map = new Map();
+    if (src && typeof src === 'object') {
+      for (const [k, v] of Object.entries(src)) {
+        const n = Number(v);
+        if (!Number.isFinite(n)) continue;
+        map.set(String(k).trim(), Math.trunc(n));
+      }
+    }
+    return { map, error: null };
+  }
+
+  const isCurrent = (code) => /^ATWO-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(code);
+
+  /* 旧品牌机器码：认得出、但不能用（前缀已变，线上表里的旧键一律无效） */
+  function scanLegacy(text) {
+    const up = String(text).toUpperCase();
+    let n = 0, i = 0;
+    while ((i = up.indexOf('XINMX', i)) !== -1) { n++; i += 5; }
+    return n;
+  }
+
+  /* ── 状态 ── */
+  let rows = [];          // [{code, state, note, removed}]
+  let baseline = new Map(); // 导入表里的原始 code -> state
+
+  const $ = (id) => document.getElementById(id);
+
+  function rebuild() {
+    const pasted = scanCodes($('inbox').value);
+    const { map, error } = parseExisting($('existing').value);
+    baseline = map;
+
+    const prev = new Map(rows.map(r => [r.code, r]));
+    const next = [];
+
+    // 先放导入表里的（保持老客户），再放新粘进来的
+    for (const [code, state] of map) {
+      const old = prev.get(code);
+      next.push({ code, state: old ? old.state : state, note: old ? old.note : '', removed: old ? old.removed : false });
+    }
+    for (const code of pasted) {
+      if (map.has(code)) continue;
+      const old = prev.get(code);
+      next.push({ code, state: old ? old.state : 2, note: old ? old.note : '', removed: old ? old.removed : false });
+    }
+    // 用户手动删掉又没在新粘贴里出现的，保持删除状态即可（已在上面的 prev 合并里处理）
+    rows = next;
+
+    $('warn').classList.toggle('show', !!error);
+    $('warn').textContent = error || '';
+    const legacyN = scanLegacy($('inbox').value);
+    const tip = [];
+    if (pasted.length) tip.push(`识别到 ${pasted.length} 个机器码`);
+    if (legacyN) tip.push(`<span style="color:var(--amber)">另有 ${legacyN} 个旧格式已忽略</span>`);
+    $('scanTip').innerHTML = tip.join(' · ');
+    $('exTip').textContent = map.size ? `已载入 ${map.size} 条记录` : '';
+    render();
+  }
+
+  function kindOf(r) {
+    if (!isCurrent(r.code)) return 'legacy';
+    const base = baseline.get(r.code);
+    if (base === undefined) return 'new';
+    if (base !== r.state) return 'changed';
+    return 'same';
+  }
+
+  const KIND_LABEL = {new:'新增', changed:'状态变更', same:'未变', legacy:'旧格式·无效'};
+
+  function render() {
+    const live = rows.filter(r => !r.removed);
+    const counts = {new:0, changed:0, same:0, legacy:0};
+    let perm = 0, d30 = 0, d7 = 0, banned = 0;
+    for (const r of live) {
+      counts[kindOf(r)]++;
+      if (r.state === 3) perm++; else if (r.state === 2) d30++; else if (r.state === 1) d7++; else if (r.state === 4) banned++;
+    }
+
+    $('stats').innerHTML = [
+      `<div class="stat new">机器数<b>${live.filter(r => isCurrent(r.code)).length}</b></div>`,
+      `<div class="stat">新增<b>${counts.new}</b></div>`,
+      `<div class="stat">变更<b>${counts.changed}</b></div>`,
+      `<div class="stat perm">永久<b>${perm}</b></div>`,
+      `<div class="stat">30 天<b>${d30}</b></div>`,
+      `<div class="stat">7 天<b>${d7}</b></div>`,
+      `<div class="stat">禁止<b>${banned}</b></div>`,
+      counts.legacy ? `<div class="stat" style="border-color:rgba(248,113,113,.5);color:var(--red)">旧键（不导出）<b style="color:var(--red)">${counts.legacy}</b></div>` : ''
+    ].join('');
+
+    const host = $('tableHost');
+    if (!rows.length) {
+      host.innerHTML = '<div class="empty">把机器码粘到上面，这里会出现列表</div>';
+      updateOutput();
+      return;
+    }
+
+    const trs = rows.map((r, idx) => {
+      const kind = kindOf(r);
+      // 旧格式行不参与导出，状态控件直接禁用，避免「改了却不生效」的误解
+      const dead = r.removed || kind === 'legacy';
+      const opts = [1,2,3,4].map(v =>
+        `<option value="${v}"${r.state === v ? ' selected' : ''}>${STATE_LABEL[v]}</option>`).join('');
+      const stateCell = kind === 'legacy'
+        ? '<span style="color:var(--faint)">—</span>'
+        : `<select data-i="${idx}" data-f="state"${dead ? ' disabled' : ''}>${opts}</select>`;
+      return `<tr${r.removed ? ' style="opacity:.35"' : ''}>
+        <td><span class="code ${kind}">${r.code}</span></td>
+        <td><span class="badge ${kind}">${KIND_LABEL[kind]}</span></td>
+        <td>${stateCell}</td>
+        <td><input class="note" data-i="${idx}" data-f="note" value="${escapeAttr(r.note)}" placeholder="客户/机型"${dead ? ' disabled' : ''}></td>
+        <td><button class="del" data-i="${idx}" title="${r.removed ? '恢复' : '删除'}">${r.removed ? '↺' : '✕'}</button></td>
+      </tr>`;
+    }).join('');
+
+    host.innerHTML = `<table><thead><tr>
+        <th>机器码</th><th>状态</th><th>授权</th><th>备注（不导出）</th><th></th>
+      </tr></thead><tbody>${trs}</tbody></table>`;
+
+    host.querySelectorAll('select[data-f="state"]').forEach(el => {
+      el.onchange = () => { rows[+el.dataset.i].state = +el.value; render(); };
+    });
+    host.querySelectorAll('input[data-f="note"]').forEach(el => {
+      el.oninput = () => { rows[+el.dataset.i].note = el.value; };
+    });
+    host.querySelectorAll('button.del').forEach(el => {
+      el.onclick = () => { rows[+el.dataset.i].removed = !rows[+el.dataset.i].removed; render(); };
+    });
+
+    updateOutput();
+  }
+
+  function escapeAttr(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  }
+
+  function buildExport() {
+    const onlyChanged = $('onlyChanged').checked;
+    const map = new Map();
+    for (const r of rows) {
+      if (r.removed || !isCurrent(r.code)) continue;
+      if (onlyChanged) {
+        const base = baseline.get(r.code);
+        if (base !== undefined && base === r.state) continue; // 未变的不导出
+      }
+      map.set(r.code, r.state);
+    }
+    const sorted = [...map.entries()].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    const obj = { codes: {} };
+    for (const [k, v] of sorted) obj.codes[k] = v;
+    return { json: JSON.stringify(obj, null, 2) + '\n', count: sorted.length };
+  }
+
+  function updateOutput() {
+    const { json, count } = buildExport();
+    // 轻量高亮：键名青色、数字琥珀
+    $('out').innerHTML = escapeAttr(json)
+      .replace(/(&quot;[^&]*?&quot;)(\s*:)/g, '<span class="k">$1</span>$2')
+      .replace(/:(\s*)(\d)/g, ':$1<span class="n">$2</span>');
+    $('exportHint').textContent = count ? `共 ${count} 条` : '暂无内容';
+    $('copy').disabled = !count;
+    $('download').disabled = !count;
+  }
+
+  /* ── 交互 ── */
+  $('inbox').addEventListener('input', rebuild);
+  $('existing').addEventListener('input', rebuild);
+  $('onlyChanged').addEventListener('change', updateOutput);
+  $('bulk').addEventListener('change', () => {
+    const v = $('bulk').value;
+    if (!v) return;
+    for (const r of rows) if (!r.removed) r.state = +v;
+    $('bulk').value = '';
+    render();
+  });
+  $('clearIn').onclick = () => { $('inbox').value = ''; rebuild(); };
+  $('clearEx').onclick = () => { $('existing').value = ''; rebuild(); };
+  $('demo').onclick = () => {
+    $('inbox').value = '老板好，我的机器码是 ATWO-9C8A-9AD7-A8D5\n'
+      + '另一台：atwo b5cb b77e cfe5（工作室的 iMac）\n'
+      + '还有台旧的显示 XINMX-10D8-15F1-4DA2，也要一起弄吗？';
+    $('existing').value = '{\n  "codes": {\n    "ATWO-AAAA-BBBB-CCCC": 3,\n    "ATWO-9C8A-9AD7-A8D5": 1\n  }\n}';
+    rebuild();
+  };
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(ok, fallback);
+    } else { fallback(); }
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    function ok() {
+      const b = $('copy'); const old = b.textContent;
+      b.textContent = '已复制'; setTimeout(() => b.textContent = old, 1200);
+    }
+  }
+  $('copy').onclick = () => copyText(buildExport().json);
+  $('download').onclick = () => {
+    const blob = new Blob([buildExport().json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'licenses.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  };
+
+  // 供自动化测试调用
+  window.__atwoTool = { scanCodes, parseExisting, buildExport, rows: () => rows };
+  rebuild();
+})();
+</script>
+</body>
+</html>
